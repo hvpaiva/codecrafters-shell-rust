@@ -1,10 +1,28 @@
-use std::io::{self, stdin, Write};
+use std::{
+    env,
+    io::{self, stdin, Write},
+    process::Command,
+};
 
 fn main() {
-    print!("$ ");
-    io::stdout().flush().unwrap();
+    loop {
+        let args: Vec<String> = env::args().collect();
 
-    let mut input = String::new();
-    stdin().read_line(&mut input).unwrap();
-    eprintln!("{}: command not found", input.trim());
+        if args.contains(&"-p".to_string()) {
+            print!("{}", prompt_format());
+        } else {
+            print!("$ ");
+        }
+        io::stdout().flush().unwrap();
+
+        let mut input = String::new();
+        stdin().read_line(&mut input).unwrap();
+        eprintln!("{}: command not found", input.trim());
+    }
+}
+
+fn prompt_format() -> String {
+    let pwd = Command::new("pwd").output().unwrap();
+
+    format!("{}❯ ", String::from_utf8(pwd.stdout).unwrap())
 }
