@@ -6,34 +6,43 @@ use std::{
 
 use anyhow::bail;
 
+type ExitCode = i32;
+
+#[derive(Debug, Eq, PartialEq)]
 enum Command {
-    Exit(i32),
+    NoOp,
+    Exit(ExitCode),
+    Echo(String),
 }
 
-enum Output {
-    Success(Option<String>),
-    Error { msg: Option<String>, code: i32 },
+#[derive(Debug, Default)]
+struct Out {
+    code: i32,
+    msg: Option<String>,
+    sig_term: bool,
 }
 
 fn main() {
     loop {
         let args: Vec<String> = env::args().collect();
+        draw_prompt(&args);
 
-        print!("{}", read_prompt(&args));
         io::stdout().flush().unwrap();
 
         let cmd = read();
         match cmd {
-            Ok(c) => {
-                let output = eval(c);
+            Ok(command) => {
+                let output = eval(command);
 
-                let code = print(output);
+                print(&output);
 
-                exit(code);
+                if output.sig_term {
+                    exit(output.code);
+                }
             }
             Err(msg) => {
                 eprintln!("{msg}");
-                // should print $status == 127
+                // should $? == 127; but not exit
             }
         }
     }
@@ -48,6 +57,9 @@ fn read() -> anyhow::Result<Command> {
 
 fn parse(cmd: String) -> anyhow::Result<Command> {
     let args: Vec<&str> = cmd.split_ascii_whitespace().collect();
+    if args.is_empty() {
+        return Ok(Command::NoOp);
+    }
 
     match args[0] {
         "exit" => {
@@ -58,47 +70,46 @@ fn parse(cmd: String) -> anyhow::Result<Command> {
 
             Ok(Command::Exit(code))
         }
+        "echo" => {
+            let args_left = args[1..].join(" ");
+
+            Ok(Command::Echo(args_left))
+        }
         _ => bail!("{}: command not found", args[0]),
     }
 }
 
-fn eval(cmd: Command) -> Output {
+fn eval(cmd: Command) -> Out {
     match cmd {
-        Command::Exit(c) => {
-            if c == 0 {
-                return Output::Success(None);
-            }
+        Command::NoOp => Out::default(),
+        Command::Exit(c) => Out {
+            code: c,
+            sig_term: true,
+            ..Out::default()
+        },
+        Command::Echo(msg) => Out {
+            msg: Some(msg),
+            ..Out::default()
+        },
+    }
+}
 
-            return Output::Error { msg: None, code: c };
+fn print(output: &Out) {
+    if let Some(msg) = &output.msg {
+        if output.code == 0 {
+            println!("{msg}");
+        } else {
+            eprintln!("{msg}");
         }
     }
 }
 
-fn print(output: Output) -> i32 {
-    match output {
-        Output::Success(msg) => {
-            if let Some(text) = msg {
-                println!("{text}");
-            }
+fn draw_prompt(args: &[String]) {
+    if args.len() == 0 {
+        let pwd = SysCommand::new("pwd").output().unwrap();
 
-            return 0;
-        }
-        Output::Error { msg, code } => {
-            if let Some(text) = msg {
-                eprintln!("{text}");
-            }
-
-            return code;
-        }
+        print!("{}❯ ", String::from_utf8(pwd.stdout).unwrap())
+    } else {
+        print!("$ ");
     }
-}
-
-fn read_prompt(args: &[String]) -> String {
-    if args.len() == 1 {
-        return "$ ".to_string();
-    }
-
-    let pwd = SysCommand::new("pwd").output().unwrap();
-
-    format!("{}❯ ", String::from_utf8(pwd.stdout).unwrap())
 }
