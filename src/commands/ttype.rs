@@ -1,7 +1,7 @@
-use std::os::unix::fs::PermissionsExt;
+use std::env;
 
+use is_executable::IsExecutable;
 use strum::IntoEnumIterator;
-use walkdir::WalkDir;
 
 use crate::commands::{Command, Out};
 
@@ -29,17 +29,13 @@ pub fn eval(cmd: String) -> Out {
     }
 
     // Check on path
-    let path: &'static str = env!("PATH");
-    let dirs = path.split(":").collect::<Vec<&str>>();
+    let os_path = env::var_os("PATH").unwrap();
+    let dirs = env::split_paths(&os_path);
 
     for dir in dirs {
-        for entry in WalkDir::new(dir).into_iter().filter_map(|e| e.ok()) {
+        for entry in dir.read_dir().unwrap().flatten() {
             let path = entry.path();
-
-            if path.is_file()
-                && path.ends_with(&cmd)
-                && path.metadata().unwrap().permissions().mode() & 0o111 != 0
-            {
+            if path.is_file() && path.ends_with(&cmd) && path.is_executable() {
                 return Out {
                     msg: Some(format!("{cmd} is {}", path.display())),
                     ..Out::default()
