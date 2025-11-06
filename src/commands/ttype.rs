@@ -1,3 +1,5 @@
+use std::os::unix::fs::PermissionsExt;
+
 use strum::IntoEnumIterator;
 use walkdir::WalkDir;
 
@@ -34,9 +36,12 @@ pub fn eval(cmd: String) -> Out {
         for entry in WalkDir::new(dir).into_iter().filter_map(|e| e.ok()) {
             let path = entry.path();
 
-            if path.is_file() && path.ends_with(&cmd) {
+            if path.is_file()
+                && path.ends_with(&cmd)
+                && path.metadata().unwrap().permissions().mode() & 0o111 != 0
+            {
                 return Out {
-                    msg: Some(format!("{}", path.display())),
+                    msg: Some(format!("{cmd} is {}", path.display())),
                     ..Out::default()
                 };
             }
