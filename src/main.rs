@@ -5,14 +5,20 @@ use std::{
 };
 
 use anyhow::bail;
+use strum::{Display, EnumIter, IntoEnumIterator};
 
 type ExitCode = i32;
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Debug, Eq, PartialEq, EnumIter, Display)]
 enum Command {
+    #[strum(to_string = "")]
     NoOp,
+    #[strum(to_string = "exit")]
     Exit(ExitCode),
+    #[strum(to_string = "echo")]
     Echo(String),
+    #[strum(to_string = "type")]
+    Type(String),
 }
 
 #[derive(Debug, Default)]
@@ -75,6 +81,12 @@ fn parse(cmd: String) -> anyhow::Result<Command> {
 
             Ok(Command::Echo(args_left))
         }
+        "type" => {
+            // for now, I will just ignore anything after the first
+            let cmd = args.get(1).unwrap_or(&"");
+
+            Ok(Command::Type(cmd.to_string()))
+        }
         _ => bail!("{}: command not found", args[0]),
     }
 }
@@ -91,6 +103,28 @@ fn eval(cmd: Command) -> Out {
             msg: Some(msg),
             ..Out::default()
         },
+        Command::Type(cmd) => {
+            if cmd.is_empty() {
+                return Out::default();
+            }
+
+            if Command::iter()
+                .map(|c| c.to_string())
+                .collect::<Vec<String>>()
+                .contains(&cmd)
+            {
+                return Out {
+                    msg: Some(format!("{cmd} is a shell builtin")),
+                    ..Out::default()
+                };
+            }
+
+            Out {
+                msg: Some(format!("{cmd}: not found")),
+                code: 127,
+                ..Out::default()
+            }
+        }
     }
 }
 
