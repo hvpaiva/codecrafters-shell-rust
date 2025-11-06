@@ -4,29 +4,9 @@ use std::{
     process::{exit, Command as SysCommand},
 };
 
-use anyhow::bail;
-use strum::{Display, EnumIter, IntoEnumIterator};
+use crate::commands::{Command, Out};
 
-type ExitCode = i32;
-
-#[derive(Debug, Eq, PartialEq, EnumIter, Display)]
-enum Command {
-    #[strum(to_string = "")]
-    NoOp,
-    #[strum(to_string = "exit")]
-    Exit(ExitCode),
-    #[strum(to_string = "echo")]
-    Echo(String),
-    #[strum(to_string = "type")]
-    Type(String),
-}
-
-#[derive(Debug, Default)]
-struct Out {
-    code: i32,
-    msg: Option<String>,
-    sig_term: bool,
-}
+mod commands;
 
 fn main() {
     loop {
@@ -48,7 +28,6 @@ fn main() {
             }
             Err(msg) => {
                 eprintln!("{msg}");
-                // should $? == 127; but not exit
             }
         }
     }
@@ -56,76 +35,18 @@ fn main() {
 
 fn read() -> anyhow::Result<Command> {
     let mut cmd = String::new();
-    stdin().read_line(&mut cmd).unwrap();
+    stdin().read_line(&mut cmd)?;
 
     parse(cmd.trim().to_string())
 }
 
 fn parse(cmd: String) -> anyhow::Result<Command> {
     let args: Vec<&str> = cmd.split_ascii_whitespace().collect();
-    if args.is_empty() {
-        return Ok(Command::NoOp);
-    }
-
-    match args[0] {
-        "exit" => {
-            let code = args
-                .get(1)
-                .map(|s| s.parse::<i32>().unwrap())
-                .unwrap_or_default();
-
-            Ok(Command::Exit(code))
-        }
-        "echo" => {
-            let args_left = args[1..].join(" ");
-
-            Ok(Command::Echo(args_left))
-        }
-        "type" => {
-            // for now, I will just ignore anything after the first
-            let cmd = args.get(1).unwrap_or(&"");
-
-            Ok(Command::Type(cmd.to_string()))
-        }
-        _ => bail!("{}: command not found", args[0]),
-    }
+    Command::parse(&args)
 }
 
 fn eval(cmd: Command) -> Out {
-    match cmd {
-        Command::NoOp => Out::default(),
-        Command::Exit(c) => Out {
-            code: c,
-            sig_term: true,
-            ..Out::default()
-        },
-        Command::Echo(msg) => Out {
-            msg: Some(msg),
-            ..Out::default()
-        },
-        Command::Type(cmd) => {
-            if cmd.is_empty() {
-                return Out::default();
-            }
-
-            if Command::iter()
-                .map(|c| c.to_string())
-                .collect::<Vec<String>>()
-                .contains(&cmd)
-            {
-                return Out {
-                    msg: Some(format!("{cmd} is a shell builtin")),
-                    ..Out::default()
-                };
-            }
-
-            Out {
-                msg: Some(format!("{cmd}: not found")),
-                code: 127,
-                ..Out::default()
-            }
-        }
-    }
+    cmd.eval()
 }
 
 fn print(output: &Out) {
@@ -139,7 +60,7 @@ fn print(output: &Out) {
 }
 
 fn draw_prompt(args: &[String]) {
-    if args.len() == 0 {
+    if args.is_empty() {
         let pwd = SysCommand::new("pwd").output().unwrap();
 
         print!("{}❯ ", String::from_utf8(pwd.stdout).unwrap())

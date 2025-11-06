@@ -1,0 +1,54 @@
+use anyhow::bail;
+use strum::{Display, EnumIter};
+
+mod echo;
+mod exit;
+mod ttype;
+
+pub type ExitCode = i32;
+
+#[derive(Debug, Eq, PartialEq, EnumIter, Display)]
+pub enum Command {
+    #[strum(to_string = "")]
+    NoOp,
+    #[strum(to_string = "exit")]
+    Exit(ExitCode),
+    #[strum(to_string = "echo")]
+    Echo(String),
+    #[strum(to_string = "type")]
+    Type(String),
+}
+
+#[derive(Debug, Default)]
+pub struct Out {
+    pub code: i32,
+    pub msg: Option<String>,
+    pub sig_term: bool,
+}
+
+impl Command {
+    pub fn eval(self) -> Out {
+        match self {
+            Command::NoOp => Out::default(),
+            Command::Exit(code) => exit::eval(code),
+            Command::Echo(msg) => echo::eval(msg),
+            Command::Type(cmd) => ttype::eval(cmd),
+        }
+    }
+
+    pub fn parse(args: &[&str]) -> anyhow::Result<Command> {
+        if args.is_empty() {
+            return Ok(Command::NoOp);
+        }
+
+        let cmd = args[0];
+        let cmd_args = &args[1..];
+
+        match cmd {
+            "exit" => exit::parse(cmd_args),
+            "echo" => echo::parse(cmd_args),
+            "type" => ttype::parse(cmd_args),
+            _ => bail!("{}: command not found", cmd),
+        }
+    }
+}
