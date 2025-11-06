@@ -1,8 +1,10 @@
-#[allow(unused_imports)]
-use std::io::{self, Write};
+use std::io::{self, stdin, Write};
 
 fn main() {
-    // TODO: Uncomment the code below to pass the first stage
     print!("$ ");
     io::stdout().flush().unwrap();
+
+    let mut input = String::new();
+    stdin().read_line(&mut input).unwrap();
+    eprintln!("{}: command not found", input.trim());
 }
