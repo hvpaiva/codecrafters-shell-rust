@@ -20,7 +20,7 @@ pub fn eval(cmd: String, args: Vec<String>) -> Out {
     match maybe_program {
         Result::Ok(output) => {
             let code = output.status.code().unwrap();
-            let msg = Some(String::from_utf8_lossy(&output.stdout).to_string());
+            let msg = Some(String::from_utf8_lossy(&output.stdout).trim().to_string());
 
             Out {
                 code,
