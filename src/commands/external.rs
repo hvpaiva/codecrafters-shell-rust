@@ -6,13 +6,13 @@ use crate::commands::{Command, Out};
 
 pub fn parse(args: &[&str]) -> anyhow::Result<Command> {
     let cmd = args.first().unwrap().to_string();
-    let args = args[1..].join(" ");
+    let args: Vec<String> = args[1..].iter().map(|s| s.to_string()).collect();
 
     Ok(Command::External { cmd, args })
 }
 
-pub fn eval(cmd: String, args: String) -> Out {
-    let mut maybe_program = SysCommand::new(&cmd).arg(&args).output();
+pub fn eval(cmd: String, args: Vec<String>) -> Out {
+    let mut maybe_program = SysCommand::new(&cmd).args(&args).output();
     if args.is_empty() {
         maybe_program = SysCommand::new(&cmd).output();
     }

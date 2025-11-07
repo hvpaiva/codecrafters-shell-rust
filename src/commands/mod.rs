@@ -18,7 +18,7 @@ pub enum Command {
     #[strum(to_string = "type")]
     Type(String),
     #[strum(to_string = "")]
-    External { cmd: String, args: String },
+    External { cmd: String, args: Vec<String> },
 }
 
 #[derive(Debug, Default)]
