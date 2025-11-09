@@ -3,6 +3,7 @@ use strum::{Display, EnumIter};
 mod echo;
 mod exit;
 mod external;
+mod pwd;
 mod ttype;
 
 pub type ExitCode = i32;
@@ -17,6 +18,8 @@ pub enum Command {
     Echo(String),
     #[strum(to_string = "type")]
     Type(String),
+    #[strum(to_string = "pwd")]
+    Pwd,
     #[strum(to_string = "")]
     External { cmd: String, args: Vec<String> },
 }
@@ -35,6 +38,7 @@ impl Command {
             Command::Exit(code) => exit::eval(code),
             Command::Echo(msg) => echo::eval(msg),
             Command::Type(cmd) => ttype::eval(cmd),
+            Command::Pwd => pwd::eval(),
             Command::External { cmd, args } => external::eval(cmd, args),
         }
     }
@@ -51,6 +55,7 @@ impl Command {
             "exit" => exit::parse(cmd_args),
             "echo" => echo::parse(cmd_args),
             "type" => ttype::parse(cmd_args),
+            "pwd" => pwd::parse(),
             _ => external::parse(args),
         }
     }

@@ -18,7 +18,7 @@ fn main() {
         let cmd = read();
         match cmd {
             Ok(command) => {
-                let output = eval(command);
+                let output = command.eval();
 
                 print(&output);
 
@@ -37,16 +37,10 @@ fn read() -> anyhow::Result<Command> {
     let mut cmd = String::new();
     stdin().read_line(&mut cmd)?;
 
-    parse(cmd.trim().to_string())
-}
+    let bindings = cmd.trim().to_string();
+    let args = bindings.split_ascii_whitespace().collect::<Vec<&str>>();
 
-fn parse(cmd: String) -> anyhow::Result<Command> {
-    let args: Vec<&str> = cmd.split_ascii_whitespace().collect();
     Command::parse(&args)
-}
-
-fn eval(cmd: Command) -> Out {
-    cmd.eval()
 }
 
 fn print(output: &Out) {
