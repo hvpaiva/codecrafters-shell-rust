@@ -1,5 +1,6 @@
 use strum::{Display, EnumIter};
 
+mod cd;
 mod echo;
 mod exit;
 mod external;
@@ -20,6 +21,8 @@ pub enum Command {
     Type(String),
     #[strum(to_string = "pwd")]
     Pwd,
+    #[strum(to_string = "cd")]
+    Cd(String),
     #[strum(to_string = "")]
     External { cmd: String, args: Vec<String> },
 }
@@ -39,6 +42,7 @@ impl Command {
             Command::Echo(msg) => echo::eval(msg),
             Command::Type(cmd) => ttype::eval(cmd),
             Command::Pwd => pwd::eval(),
+            Command::Cd(path) => cd::eval(path),
             Command::External { cmd, args } => external::eval(cmd, args),
         }
     }
@@ -56,6 +60,7 @@ impl Command {
             "echo" => echo::parse(cmd_args),
             "type" => ttype::parse(cmd_args),
             "pwd" => pwd::parse(),
+            "cd" => cd::parse(cmd_args),
             _ => external::parse(args),
         }
     }
